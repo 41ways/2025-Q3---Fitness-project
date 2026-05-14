@@ -1,0 +1,978 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>FitLog</title>
+<link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=DM+Sans:wght@300;400;500;600&family=DM+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #0d0d0d;
+    --surface: #161616;
+    --card: #1e1e1e;
+    --border: #2a2a2a;
+    --accent: #c8f135;
+    --accent2: #ff5c35;
+    --text: #f0f0f0;
+    --muted: #666;
+    --soft: #333;
+  }
+
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: 'DM Sans', sans-serif;
+    min-height: 100vh;
+    overflow-x: hidden;
+  }
+
+  /* -- header -- */
+  header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 20px 40px;
+    border-bottom: 1px solid var(--border);
+    position: sticky;
+    top: 0;
+    background: rgba(13,13,13,0.92);
+    backdrop-filter: blur(12px);
+    z-index: 100;
+  }
+
+  .logo {
+    font-family: 'Bebas Neue', sans-serif;
+    font-size: 2rem;
+    letter-spacing: 3px;
+    color: var(--accent);
+  }
+
+  .logo span { color: var(--text); }
+
+  .streak-badge {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 999px;
+    padding: 8px 18px;
+    font-family: 'DM Mono', monospace;
+    font-size: 0.85rem;
+  }
+
+  .streak-badge .fire { font-size: 1.1rem; }
+  .streak-num { color: var(--accent); font-weight: 600; }
+
+  /* -- 레이아웃 -- */
+  .wrap {
+    max-width: 1300px;
+    margin: 0 auto;
+    padding: 40px 40px 80px;
+    display: grid;
+    grid-template-columns: 340px 1fr;
+    gap: 28px;
+  }
+
+  /* -- left col -- */
+  .col-left { display: flex; flex-direction: column; gap: 20px; }
+
+  .card {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 16px;
+    padding: 24px;
+  }
+
+  .card-title {
+    font-family: 'Bebas Neue', sans-serif;
+    font-size: 1.1rem;
+    letter-spacing: 2px;
+    color: var(--muted);
+    margin-bottom: 18px;
+  }
+
+  /* -- form -- */
+  .form-row { margin-bottom: 14px; }
+
+  label {
+    display: block;
+    font-size: 0.78rem;
+    font-weight: 500;
+    color: var(--muted);
+    text-transform: uppercase;
+    letter-spacing: 1px;
+    margin-bottom: 6px;
+  }
+
+  input, select, textarea {
+    width: 100%;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    color: var(--text);
+    font-family: 'DM Sans', sans-serif;
+    font-size: 0.95rem;
+    padding: 10px 14px;
+    outline: none;
+    transition: border-color 0.2s;
+  }
+
+  input:focus, select:focus, textarea:focus {
+    border-color: var(--accent);
+  }
+
+  select option { background: var(--card); }
+
+  .intensity-row {
+    display: flex;
+    gap: 8px;
+  }
+
+  .int-btn {
+    flex: 1;
+    padding: 9px 0;
+    border-radius: 8px;
+    border: 1px solid var(--border);
+    background: var(--surface);
+    color: var(--muted);
+    font-family: 'DM Mono', monospace;
+    font-size: 0.8rem;
+    cursor: pointer;
+    transition: all 0.15s;
+    text-align: center;
+  }
+
+  .int-btn.active { border-color: var(--accent); color: var(--accent); background: rgba(200,241,53,0.08); }
+  .int-btn:hover:not(.active) { border-color: var(--soft); color: var(--text); }
+
+  .btn-add {
+    width: 100%;
+    background: var(--accent);
+    color: #0d0d0d;
+    border: none;
+    border-radius: 10px;
+    font-family: 'Bebas Neue', sans-serif;
+    font-size: 1.1rem;
+    letter-spacing: 2px;
+    padding: 14px;
+    cursor: pointer;
+    margin-top: 4px;
+    transition: transform 0.12s, opacity 0.12s;
+  }
+
+  .btn-add:hover { transform: translateY(-2px); opacity: 0.9; }
+  .btn-add:active { transform: translateY(0); }
+
+  /* -- recent -- */
+  .record-list { display: flex; flex-direction: column; gap: 10px; }
+
+  .record-item {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    background: var(--surface);
+    border-radius: 10px;
+    padding: 11px 14px;
+    border: 1px solid var(--border);
+    animation: slide-in 0.25s ease;
+  }
+
+  @keyframes slide-in {
+    from { opacity: 0; transform: translateX(-10px); }
+    to   { opacity: 1; transform: translateX(0); }
+  }
+
+  .record-left { display: flex; align-items: center; gap: 10px; }
+
+  .record-icon {
+    width: 34px; height: 34px;
+    border-radius: 8px;
+    background: var(--card);
+    display: flex; align-items: center; justify-content: center;
+    font-size: 1rem;
+  }
+
+  .record-name { font-weight: 500; font-size: 0.9rem; }
+  .record-meta { font-size: 0.75rem; color: var(--muted); margin-top: 2px; }
+
+  .record-right { text-align: right; }
+
+  .record-time {
+    font-family: 'DM Mono', monospace;
+    font-size: 0.9rem;
+    color: var(--accent);
+  }
+
+  .record-int {
+    font-size: 0.7rem;
+    color: var(--muted);
+    margin-top: 2px;
+  }
+
+  .int-high { color: var(--accent2); }
+  .int-mid  { color: #f5c518; }
+  .int-low  { color: #4fc3f7; }
+
+  .del-btn {
+    background: none; border: none; color: var(--soft);
+    cursor: pointer; font-size: 1rem; padding: 0 0 0 8px;
+    transition: color 0.15s;
+  }
+  .del-btn:hover { color: var(--accent2); }
+
+  /* -- right col -- */
+  .col-right { display: flex; flex-direction: column; gap: 20px; }
+
+  /* -- stats -- */
+  .stats-row {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 16px;
+  }
+
+  .stat-card {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 16px;
+    padding: 20px;
+    position: relative;
+    overflow: hidden;
+  }
+
+  .stat-card::before {
+    content: '';
+    position: absolute;
+    top: -30px; right: -30px;
+    width: 80px; height: 80px;
+    border-radius: 50%;
+    background: var(--accent);
+    opacity: 0.04;
+  }
+
+  .stat-label { font-size: 0.73rem; color: var(--muted); text-transform: uppercase; letter-spacing: 1px; }
+
+  .stat-val {
+    font-family: 'Bebas Neue', sans-serif;
+    font-size: 2.2rem;
+    color: var(--accent);
+    line-height: 1.1;
+    margin: 4px 0 2px;
+  }
+
+  .stat-sub { font-size: 0.75rem; color: var(--muted); }
+
+  /* -- chart -- */
+  .charts-row {
+    display: grid;
+    grid-template-columns: 1fr 280px;
+    gap: 20px;
+  }
+
+  .chart-wrap {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 16px;
+    padding: 24px;
+  }
+
+  canvas { display: block; }
+
+  /* -- heatmap -- */
+  .heatmap-grid {
+    display: grid;
+    grid-template-columns: repeat(14, 1fr);
+    gap: 4px;
+    margin-top: 12px;
+  }
+
+  .hm-cell {
+    aspect-ratio: 1;
+    border-radius: 3px;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    transition: background 0.2s;
+    cursor: default;
+    position: relative;
+  }
+
+  .hm-cell[data-level="1"] { background: rgba(200,241,53,0.2); }
+  .hm-cell[data-level="2"] { background: rgba(200,241,53,0.45); }
+  .hm-cell[data-level="3"] { background: rgba(200,241,53,0.75); }
+  .hm-cell[data-level="4"] { background: rgba(200,241,53,1); }
+
+  /* -- ai 코치 -- */
+  .ai-card {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 16px;
+    padding: 24px;
+  }
+
+  .ai-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 16px;
+  }
+
+  .ai-badge {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    font-size: 0.75rem;
+    color: var(--accent);
+    font-family: 'DM Mono', monospace;
+    background: rgba(200,241,53,0.08);
+    border: 1px solid rgba(200,241,53,0.2);
+    border-radius: 999px;
+    padding: 4px 12px;
+  }
+
+  .ai-dot {
+    width: 6px; height: 6px;
+    border-radius: 50%;
+    background: var(--accent);
+    animation: pulse 1.8s infinite;
+  }
+
+  @keyframes pulse {
+    0%, 100% { opacity: 1; transform: scale(1); }
+    50%       { opacity: 0.4; transform: scale(0.7); }
+  }
+
+  .btn-analyze {
+    background: transparent;
+    border: 1px solid var(--accent);
+    color: var(--accent);
+    font-family: 'Bebas Neue', sans-serif;
+    font-size: 0.95rem;
+    letter-spacing: 1.5px;
+    padding: 8px 20px;
+    border-radius: 8px;
+    cursor: pointer;
+    transition: all 0.15s;
+  }
+
+  .btn-analyze:hover { background: var(--accent); color: #0d0d0d; }
+  .btn-analyze:disabled { opacity: 0.4; cursor: default; background: transparent; color: var(--accent); }
+
+  .ai-key-row {
+    display: flex;
+    gap: 8px;
+    margin-bottom: 14px;
+  }
+
+  .ai-key-row input {
+    flex: 1;
+    font-family: 'DM Mono', monospace;
+    font-size: 0.82rem;
+  }
+
+  .ai-output {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 16px;
+    min-height: 80px;
+    font-size: 0.88rem;
+    line-height: 1.7;
+    color: var(--text);
+    white-space: pre-wrap;
+  }
+
+  .ai-output .placeholder { color: var(--muted); }
+
+  .ai-output .typing::after {
+    content: '▌';
+    color: var(--accent);
+    animation: blink 0.7s infinite;
+  }
+
+  @keyframes blink { 0%,100%{opacity:1} 50%{opacity:0} }
+
+  /* -- empty -- */
+  .empty {
+    text-align: center;
+    padding: 30px 0 10px;
+    color: var(--muted);
+    font-size: 0.85rem;
+  }
+
+  /* -- toast -- */
+  .toast {
+    position: fixed;
+    bottom: 30px; left: 50%;
+    transform: translateX(-50%) translateY(20px);
+    background: var(--accent);
+    color: #0d0d0d;
+    font-weight: 600;
+    font-size: 0.85rem;
+    padding: 10px 22px;
+    border-radius: 999px;
+    opacity: 0;
+    transition: all 0.3s;
+    pointer-events: none;
+    z-index: 999;
+  }
+
+  .toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+
+  /* -- api key -- */
+  .key-hint { font-size: 0.72rem; color: var(--muted); margin-top: 6px; }
+  .key-hint a { color: var(--accent); text-decoration: none; }
+
+  @media (max-width: 1100px) {
+    .wrap { grid-template-columns: 1fr; }
+    .stats-row { grid-template-columns: repeat(2,1fr); }
+    .charts-row { grid-template-columns: 1fr; }
+  }
+
+  @media (max-width: 600px) {
+    header { padding: 16px 20px; }
+    .wrap { padding: 20px 16px 60px; }
+    .stats-row { grid-template-columns: repeat(2,1fr); }
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="logo">Fit<span>Log</span></div>
+  <div class="streak-badge">
+    <span class="fire">🔥</span>
+    <span id="streak-num" class="streak-num">0</span>
+    <span style="color:var(--muted)">일 연속</span>
+  </div>
+</header>
+
+<div class="wrap">
+  <!-- left -->
+  <div class="col-left">
+    <!-- 기록 입력 -->
+    <div class="card">
+      <div class="card-title">운동 기록</div>
+
+      <div class="form-row">
+        <label>날짜</label>
+        <input type="date" id="inp-date">
+      </div>
+
+      <div class="form-row">
+        <label>종목</label>
+        <select id="inp-type">
+          <option value="running">🏃 달리기</option>
+          <option value="cycling">🚴 사이클</option>
+          <option value="swimming">🏊 수영</option>
+          <option value="weight">🏋️ 웨이트</option>
+          <option value="yoga">🧘 요가</option>
+          <option value="basketball">🏀 농구</option>
+          <option value="soccer">⚽ 축구</option>
+          <option value="hiking">⛰️ 등산</option>
+          <option value="etc">🤸 기타</option>
+        </select>
+      </div>
+
+      <div class="form-row">
+        <label>운동 시간 (분)</label>
+        <input type="number" id="inp-duration" placeholder="예: 45" min="1" max="999">
+      </div>
+
+      <div class="form-row">
+        <label>강도</label>
+        <div class="intensity-row">
+          <button class="int-btn" data-val="low">낮음</button>
+          <button class="int-btn active" data-val="mid">보통</button>
+          <button class="int-btn" data-val="high">높음</button>
+        </div>
+      </div>
+
+      <div class="form-row">
+        <label>메모 (선택)</label>
+        <input type="text" id="inp-memo" placeholder="예: 오늘 컨디션 좋음">
+      </div>
+
+      <button class="btn-add" onclick="addRecord()">+ 기록 추가</button>
+    </div>
+
+    <!-- 최근 기록 -->
+    <div class="card">
+      <div class="card-title">최근 기록</div>
+      <div class="record-list" id="record-list">
+        <div class="empty">아직 기록이 없어요<br>첫 운동을 추가해보세요 </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- right -->
+  <div class="col-right">
+    <!-- 통계 카드 -->
+    <div class="stats-row">
+      <div class="stat-card">
+        <div class="stat-label">이번 주 운동</div>
+        <div class="stat-val" id="stat-week">0</div>
+        <div class="stat-sub">회</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-label">총 운동 시간</div>
+        <div class="stat-val" id="stat-total">0</div>
+        <div class="stat-sub">분</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-label">이번 주 시간</div>
+        <div class="stat-val" id="stat-week-time">0</div>
+        <div class="stat-sub">분</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-label">가장 많은 종목</div>
+        <div class="stat-val" id="stat-fav" style="font-size:1.3rem;padding-top:6px">—</div>
+        <div class="stat-sub" id="stat-fav-cnt"></div>
+      </div>
+    </div>
+
+    <!-- 차트 -->
+    <div class="charts-row">
+      <div class="chart-wrap">
+        <div class="card-title">주간 운동 시간 (분)</div>
+        <canvas id="bar-chart" height="160"></canvas>
+      </div>
+      <div class="chart-wrap">
+        <div class="card-title">종목 비율</div>
+        <canvas id="donut-chart" height="160"></canvas>
+      </div>
+    </div>
+
+    <!-- 히트맵 -->
+    <div class="card">
+      <div class="card-title">최근 28일 활동</div>
+      <div class="heatmap-grid" id="heatmap"></div>
+    </div>
+
+    <!-- AI 코치 -->
+    <div class="ai-card">
+      <div class="ai-header">
+        <div>
+          <div class="card-title" style="margin-bottom:2px">AI 코치</div>
+          <div class="ai-badge"><div class="ai-dot"></div> Claude</div>
+        </div>
+        <button class="btn-analyze" id="btn-analyze" onclick="runAnalysis()">분석 요청</button>
+      </div>
+
+      <div class="ai-key-row">
+        <input type="password" id="api-key" placeholder="Anthropic API Key (sk-ant-...)">
+      </div>
+      <p class="key-hint">API 키는 브라우저에만 저장되며 서버로 전송되지 않아요. &nbsp;<a href="https://console.anthropic.com/settings/keys" target="_blank">키 발급 →</a></p>
+
+      <div class="ai-output" id="ai-output">
+        <span class="placeholder">운동 기록을 추가한 후 "분석 요청"을 눌러보세요.<br>AI 코치가 패턴을 분석하고 루틴을 추천해드려요.</span>
+      </div>
+    </div>
+
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<!-- chart.js cdn -->
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
+
+<script>
+// -- DATA --
+const STORE_KEY = 'fitlog_records';
+const TYPE_INFO = {
+  running:    { label: '달리기',  icon: '🏃' },
+  cycling:    { label: '사이클',  icon: '🚴' },
+  swimming:   { label: '수영',    icon: '🏊' },
+  weight:     { label: '웨이트',  icon: '🏋️' },
+  yoga:       { label: '요가',    icon: '🧘' },
+  basketball: { label: '농구',    icon: '🏀' },
+  soccer:     { label: '축구',    icon: '⚽' },
+  hiking:     { label: '등산',    icon: '🥾' },
+  etc:        { label: '기타',    icon: '🤸' },
+};
+
+let records = JSON.parse(localStorage.getItem(STORE_KEY) || '[]');
+let intensity = 'mid';
+let barChart = null;
+let donutChart = null;
+
+
+document.addEventListener('DOMContentLoaded', () => {
+  // 오늘 날짜 세팅
+  document.getElementById('inp-date').value = todayStr();
+
+  // 강도 버튼
+  document.querySelectorAll('.int-btn').forEach(btn => {
+    btn.addEventListener('click', () => {
+      document.querySelectorAll('.int-btn').forEach(b => b.classList.remove('active'));
+      btn.classList.add('active');
+      intensity = btn.dataset.val;
+    });
+  });
+
+  render();
+});
+
+// -- add record --
+function addRecord() {
+  const date     = document.getElementById('inp-date').value;
+  const type     = document.getElementById('inp-type').value;
+  const duration = parseInt(document.getElementById('inp-duration').value);
+  const memo     = document.getElementById('inp-memo').value.trim();
+
+  if (!date)           return showToast('날짜를 선택해주세요');
+  if (!duration || duration < 1) return showToast('운동 시간을 입력해주세요');
+
+  const rec = { id: Date.now(), date, type, duration, intensity, memo };
+  records.unshift(rec);
+  save();
+  render();
+
+  document.getElementById('inp-duration').value = '';
+  document.getElementById('inp-memo').value = '';
+  showToast('기록이 추가됐어요 🎉');
+}
+
+// -- delete --
+function deleteRecord(id) {
+  records = records.filter(r => r.id !== id);
+  save();
+  render();
+}
+
+// -- save --
+function save() {
+  localStorage.setItem(STORE_KEY, JSON.stringify(records));
+}
+
+function render() {
+  renderList();
+  renderStats();
+  renderBarChart();
+  renderDonutChart();
+  renderHeatmap();
+}
+
+// 최근 기록
+function renderList() {
+  const el = document.getElementById('record-list');
+  if (records.length === 0) {
+    el.innerHTML = '<div class="empty">아직 기록이 없어요<br>첫 운동을 추가해보세요 💪</div>';
+    return;
+  }
+  const recent = records.slice(0, 8);
+  el.innerHTML = recent.map(r => {
+    const info = TYPE_INFO[r.type] || TYPE_INFO.etc;
+    const intLabel = { low: '낮음', mid: '보통', high: '높음' }[r.intensity];
+    const intClass = { low: 'int-low', mid: 'int-mid', high: 'int-high' }[r.intensity];
+    return `
+      <div class="record-item">
+        <div class="record-left">
+          <div class="record-icon">${info.icon}</div>
+          <div>
+            <div class="record-name">${info.label}</div>
+            <div class="record-meta">${r.date}${r.memo ? ' · ' + r.memo : ''}</div>
+          </div>
+        </div>
+        <div class="record-right">
+          <div class="record-time">${r.duration}분</div>
+          <div class="record-int ${intClass}">${intLabel}</div>
+        </div>
+        <button class="del-btn" onclick="deleteRecord(${r.id})">✕</button>
+      </div>
+    `;
+  }).join('');
+}
+
+// 통계
+function renderStats() {
+  const now = new Date();
+  const weekStart = new Date(now);
+  weekStart.setDate(now.getDate() - now.getDay());
+
+  const weekRecs = records.filter(r => new Date(r.date) >= weekStart);
+  const weekTime = weekRecs.reduce((s, r) => s + r.duration, 0);
+  const totalTime = records.reduce((s, r) => s + r.duration, 0);
+
+  // 스트릭
+  const streak = calcStreak();
+  document.getElementById('streak-num').textContent = streak;
+
+  // 가장 많은 종목
+  const typeCnt = {};
+  records.forEach(r => { typeCnt[r.type] = (typeCnt[r.type] || 0) + 1; });
+  const favType = Object.entries(typeCnt).sort((a,b) => b[1]-a[1])[0];
+
+  document.getElementById('stat-week').textContent = weekRecs.length;
+  document.getElementById('stat-total').textContent = totalTime;
+  document.getElementById('stat-week-time').textContent = weekTime;
+
+  if (favType) {
+    const info = TYPE_INFO[favType[0]] || TYPE_INFO.etc;
+    document.getElementById('stat-fav').textContent = info.icon + ' ' + info.label;
+    document.getElementById('stat-fav-cnt').textContent = favType[1] + '회';
+  } else {
+    document.getElementById('stat-fav').textContent = '—';
+    document.getElementById('stat-fav-cnt').textContent = '';
+  }
+}
+
+// 스트릭
+function calcStreak() {
+  if (records.length === 0) return 0;
+  const days = [...new Set(records.map(r => r.date))].sort().reverse();
+  let streak = 0;
+  let cur = new Date();
+  cur.setHours(0,0,0,0);
+  for (let d of days) {
+    const dDate = new Date(d);
+    dDate.setHours(0,0,0,0);
+    const diff = Math.round((cur - dDate) / 86400000);
+    if (diff === 0 || diff === streak) { streak++; cur = dDate; }
+    else if (diff > streak + 1) break;
+  }
+  return streak;
+}
+
+// 막대타츠
+function renderBarChart() {
+  const labels = [];
+  const data = [];
+  const days = ['일','월','화','수','목','금','토'];
+
+  for (let i = 6; i >= 0; i--) {
+    const d = new Date();
+    d.setDate(d.getDate() - i);
+    const str = dateStr(d);
+    const total = records.filter(r => r.date === str).reduce((s,r) => s + r.duration, 0);
+    labels.push(days[d.getDay()]);
+    data.push(total);
+  }
+
+  const ctx = document.getElementById('bar-chart').getContext('2d');
+  if (barChart) barChart.destroy();
+
+  barChart = new Chart(ctx, {
+    type: 'bar',
+    data: {
+      labels,
+      datasets: [{
+        data,
+        backgroundColor: data.map((v, i) => i === 6 ? 'rgba(200,241,53,0.85)' : 'rgba(200,241,53,0.25)'),
+        borderRadius: 6,
+        borderSkipped: false,
+      }]
+    },
+    options: {
+      responsive: true,
+      plugins: { legend: { display: false }, tooltip: {
+        callbacks: { label: ctx => ctx.parsed.y + '분' }
+      }},
+      scales: {
+        x: { grid: { display: false }, ticks: { color: '#666' }, border: { color: '#2a2a2a' } },
+        y: { grid: { color: '#1e1e1e' }, ticks: { color: '#666', stepSize: 30 }, border: { color: '#2a2a2a' }, beginAtZero: true }
+      }
+    }
+  });
+}
+
+// 비율차트
+function renderDonutChart() {
+  const typeCnt = {};
+  records.forEach(r => { typeCnt[r.type] = (typeCnt[r.type] || 0) + r.duration; });
+
+  const sorted = Object.entries(typeCnt).sort((a,b) => b[1]-a[1]).slice(0,6);
+  const labels = sorted.map(([k]) => TYPE_INFO[k]?.label || k);
+  const data   = sorted.map(([,v]) => v);
+
+  const palette = ['#c8f135','#ff5c35','#4fc3f7','#f5c518','#b39ddb','#80cbc4'];
+
+  const ctx = document.getElementById('donut-chart').getContext('2d');
+  if (donutChart) donutChart.destroy();
+
+  if (data.length === 0) {
+    donutChart = new Chart(ctx, {
+      type: 'doughnut',
+      data: { labels: ['없음'], datasets: [{ data: [1], backgroundColor: ['#2a2a2a'], borderWidth: 0 }] },
+      options: { responsive: true, plugins: { legend: { display: false } }, cutout: '70%' }
+    });
+    return;
+  }
+
+  donutChart = new Chart(ctx, {
+    type: 'doughnut',
+    data: {
+      labels,
+      datasets: [{
+        data,
+        backgroundColor: palette.slice(0, data.length),
+        borderWidth: 0,
+        hoverOffset: 6,
+      }]
+    },
+    options: {
+      responsive: true,
+      cutout: '68%',
+      plugins: {
+        legend: {
+          display: true,
+          position: 'bottom',
+          labels: { color: '#888', font: { size: 11 }, boxWidth: 10, padding: 10 }
+        },
+        tooltip: {
+          callbacks: { label: ctx => ' ' + ctx.label + ': ' + ctx.parsed + '분' }
+        }
+      }
+    }
+  });
+}
+
+// 히트맵
+function renderHeatmap() {
+  const grid = document.getElementById('heatmap');
+  grid.innerHTML = '';
+
+  for (let i = 27; i >= 0; i--) {
+    const d = new Date();
+    d.setDate(d.getDate() - i);
+    const str = dateStr(d);
+    const mins = records.filter(r => r.date === str).reduce((s,r) => s + r.duration, 0);
+    let level = 0;
+    if (mins > 0 && mins < 30)  level = 1;
+    else if (mins < 60)          level = 2;
+    else if (mins < 90)          level = 3;
+    else if (mins >= 90)         level = 4;
+
+    const cell = document.createElement('div');
+    cell.className = 'hm-cell';
+    cell.dataset.level = level;
+    cell.title = str + (mins > 0 ? ` — ${mins}분` : '');
+    grid.appendChild(cell);
+  }
+}
+
+// ai
+async function runAnalysis() {
+  const key = document.getElementById('api-key').value.trim();
+  if (!key) return showToast('API 키를 입력해주세요');
+  if (records.length === 0) return showToast('기록이 없어요. 먼저 운동을 기록해주세요');
+
+  const btn = document.getElementById('btn-analyze');
+  const out = document.getElementById('ai-output');
+  btn.disabled = true;
+  out.innerHTML = '<span class="typing">분석 중</span>';
+
+  // 데이터 요약 생성
+  const summary = buildSummary();
+
+  try {
+    const res = await fetch('https://api.anthropic.com/v1/messages', {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        'x-api-key': key,
+        'anthropic-version': '2023-06-01',
+        'anthropic-dangerous-direct-browser-access': 'true'
+      },
+      body: JSON.stringify({
+        model: 'claude-sonnet-4-20250514',
+        max_tokens: 700,
+        system: `당신은 친근하고 전문적인 운동 코치입니다. 
+사용자의 운동 기록 데이터를 분석하여 핵심 인사이트와 실용적인 개선 조언을 한국어로 제공하세요.
+답변은 3개 섹션으로 구성하세요:
+1. 운동 패턴 요약 (2-3문장)
+2. 개선 포인트 (2-3가지)
+3. 이번 주 추천 루틴 (구체적으로)
+답변은 친근하고 동기부여가 되는 톤으로 작성하세요. 총 300-400자 내외로 작성.`, //claude 프롬프트-------------------
+        messages: [{ role: 'user', content: summary }]
+      })
+    });
+
+    const data = await res.json();
+
+    if (data.error) {
+      out.innerHTML = `<span style="color:var(--accent2)">오류: ${data.error.message}</span>`;
+    } else {
+      const text = data.content?.[0]?.text || '응답을 받지 못했어요.';
+      out.textContent = '';
+      typeText(out, text);
+    }
+  } catch(e) {
+    out.innerHTML = `<span style="color:var(--accent2)"> 네트워크 오류가 발생 API 키와 인터넷 연결을 확인해주세요.</span>`;
+  }
+
+  btn.disabled = false;
+}
+
+function buildSummary() {
+  const total = records.length;
+  const totalMins = records.reduce((s,r) => s + r.duration, 0);
+
+  const typeCnt = {};
+  records.forEach(r => { typeCnt[r.type] = (typeCnt[r.type] || 0) + 1; });
+
+  const intCnt = { low: 0, mid: 0, high: 0 };
+  records.forEach(r => { intCnt[r.intensity]++; });
+
+  // 최근 7일
+  const recent = [];
+  for (let i = 6; i >= 0; i--) {
+    const d = new Date(); d.setDate(d.getDate() - i);
+    const str = dateStr(d);
+    const recs = records.filter(r => r.date === str);
+    if (recs.length > 0) {
+      recent.push(`${str}: ${recs.map(r => TYPE_INFO[r.type]?.label + ' ' + r.duration + '분').join(', ')}`);
+    }
+  }
+
+  const streak = calcStreak();
+
+  return `[운동 기록 분석 요청]
+총 기록 수: ${total}회
+총 운동 시간: ${totalMins}분
+연속 운동일: ${streak}일
+강도 분포: 낮음 ${intCnt.low}회 / 보통 ${intCnt.mid}회 / 높음 ${intCnt.high}회
+종목별 횟수: ${Object.entries(typeCnt).map(([k,v]) => TYPE_INFO[k]?.label + ' ' + v + '회').join(', ')}
+최근 7일 기록:
+${recent.length > 0 ? recent.join('\n') : '최근 7일 기록 없음'}
+
+위 데이터를 바탕으로 분석`;
+}
+
+// 타이핑 효과
+function typeText(el, text) {
+  el.textContent = '';
+  let i = 0;
+  const span = document.createElement('span');
+  span.className = 'typing';
+  el.appendChild(span);
+  const interval = setInterval(() => {
+    if (i < text.length) {
+      span.textContent += text[i++];
+    } else {
+      span.className = '';
+      clearInterval(interval);
+    }
+  }, 18);
+}
+
+function todayStr() { return dateStr(new Date()); }
+
+function dateStr(d) {
+  const y = d.getFullYear();
+  const m = String(d.getMonth()+1).padStart(2,'0');
+  const day = String(d.getDate()).padStart(2,'0');
+  return `${y}-${m}-${day}`;
+}
+
+function showToast(msg) {
+  const t = document.getElementById('toast');
+  t.textContent = msg;
+  t.classList.add('show');
+  setTimeout(() => t.classList.remove('show'), 2200);
+}
+</script>
+</body>
+</html>
